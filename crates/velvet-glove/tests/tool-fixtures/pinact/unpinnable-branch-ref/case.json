@@ -1,0 +1,4 @@
+{
+  "outcome": "manual",
+  "note": "A branch reference can't be pinned without opting in through --branch-to-tag. pinact v5 exits 2 (\"action can't be pinned\") and prints `example.yml:8` with no GitHub API call, so the case runs offline. That location makes it the file's issue, not an operational failure."
+}
