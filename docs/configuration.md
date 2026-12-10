@@ -451,9 +451,12 @@ The default `autoFixed.agent` template renders only when the Stop blocks
 (`{% if blocks.manual or blocks.operational or blocks.coverage %}`), so the
 agent re-reads fixed files before fixing the rest. On an allowed Stop, agent
 context would cost a model turn spent acknowledging it (and Claude Code
-already tells the agent when a file it read changed on disk); set
-`autoFixed = new TemplatePair { agent = "…" }` to send it anyway. Immediate
-mode keeps its agent line, which rides on the tool result.
+already tells the agent when a file it read changed on disk). No harness
+has an agent channel on an allowed Stop (Claude Code's Stop
+`additionalContext` continues the turn like a block), so a custom
+`autoFixed.agent` that renders on an allowed Stop is dropped, with a warning
+under the default `loweringPolicy`. Immediate mode keeps its agent line,
+which rides on the tool result.
 
 A file counts as auto-fixed only when a remedy changed its bytes and its final
 check passed. When a batch or workspace check fails, its output decides the

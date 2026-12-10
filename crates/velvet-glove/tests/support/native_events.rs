@@ -2,7 +2,6 @@
 
 use hookkit_core::{EnvironmentVariables, HarnessId, Utf8PathBuf};
 use serde_json::Value as JsonValue;
-use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -137,68 +136,66 @@ impl PostToolUseBuilder {
             self.tool_response = serde_json::json!({"filePath": target});
         }
 
+        // The native input types are `#[non_exhaustive]`, so build each
+        // payload as wire JSON and round-trip it through the typed struct:
+        // that still rejects a payload the harness crate would not accept.
+        let transcript_path = project.join(".fixture-transcript.jsonl");
+        macro_rules! typed_payload {
+            ($input:ty, $wire:expr $(,)?) => {
+                serde_json::from_value::<$input>($wire).and_then(|input| serde_json::to_vec(&input))
+            };
+        }
         let payload = match self.surface {
-            ProtocolSurface::Claude => {
-                serde_json::to_vec(&hookkit_claude::protocol::PostToolUseInput {
-                    session_id: self.session_id.clone(),
-                    transcript_path: project.join(".fixture-transcript.jsonl"),
-                    cwd: project.clone(),
-                    hook_event_name: "PostToolUse".to_owned(),
-                    tool_name: self.tool_name,
-                    tool_input: self.tool_input,
-                    tool_use_id: self.tool_use_id,
-                    tool_response: self.tool_response,
-                    agent_id: None,
-                    agent_type: None,
-                    duration_ms: None,
-                    effort: None,
-                    permission_mode: None,
-                    prompt_id: None,
-                    extra: BTreeMap::new(),
-                })
-            }
-            ProtocolSurface::Codex => {
-                serde_json::to_vec(&hookkit_codex::protocol::PostToolUseInput {
-                    session_id: self.session_id.clone(),
-                    transcript_path: Some(project.join(".fixture-transcript.jsonl")),
-                    cwd: project.clone(),
-                    hook_event_name: "PostToolUse".to_owned(),
-                    model: "fixture-model".to_owned(),
-                    turn_id: self.turn_id,
-                    permission_mode: hookkit_codex::protocol::PermissionMode::Default,
-                    tool_name: self.tool_name,
-                    tool_use_id: self.tool_use_id,
-                    tool_input: self.tool_input,
-                    tool_response: self.tool_response,
-                    agent_id: None,
-                    agent_type: None,
-                    extra: BTreeMap::new(),
-                })
-            }
+            ProtocolSurface::Claude => typed_payload!(
+                hookkit_claude::protocol::PostToolUseInput,
+                serde_json::json!({
+                    "session_id": self.session_id,
+                    "transcript_path": transcript_path,
+                    "cwd": project,
+                    "hook_event_name": "PostToolUse",
+                    "tool_name": self.tool_name,
+                    "tool_input": self.tool_input,
+                    "tool_use_id": self.tool_use_id,
+                    "tool_response": self.tool_response,
+                }),
+            ),
+            ProtocolSurface::Codex => typed_payload!(
+                hookkit_codex::protocol::PostToolUseInput,
+                serde_json::json!({
+                    "session_id": self.session_id,
+                    "transcript_path": transcript_path,
+                    "cwd": project,
+                    "hook_event_name": "PostToolUse",
+                    "model": "fixture-model",
+                    "turn_id": self.turn_id,
+                    "permission_mode": "default",
+                    "tool_name": self.tool_name,
+                    "tool_use_id": self.tool_use_id,
+                    "tool_input": self.tool_input,
+                    "tool_response": self.tool_response,
+                }),
+            ),
             ProtocolSurface::Antigravity => {
-                let mut args = serde_json::Map::new();
-                args.insert(
-                    "CommandLine".to_owned(),
-                    JsonValue::String(format!(
-                        "printf fixture > {}",
-                        shell_quote(relative_path.as_str())
-                    )),
-                );
-                args.insert("Cwd".to_owned(), JsonValue::String(project.to_string()));
-                serde_json::to_vec(&hookkit_antigravity::PostToolUseInput {
-                    conversation_id: self.session_id.clone(),
-                    workspace_paths: vec![project.clone()],
-                    transcript_path: project.join(".fixture-transcript.jsonl"),
-                    artifact_directory_path: project.join(".fixture-artifacts"),
-                    tool_call: hookkit_antigravity::ToolCall {
-                        name: "run_command".to_owned(),
-                        args,
-                        extra: BTreeMap::new(),
-                    },
-                    step_idx: 1,
-                    error: None,
-                    extra: BTreeMap::new(),
-                })
+                typed_payload!(
+                    hookkit_antigravity::PostToolUseInput,
+                    serde_json::json!({
+                        "conversationId": self.session_id,
+                        "workspacePaths": [project],
+                        "transcriptPath": transcript_path,
+                        "artifactDirectoryPath": project.join(".fixture-artifacts"),
+                        "toolCall": {
+                            "name": "run_command",
+                            "args": {
+                                "CommandLine": format!(
+                                    "printf fixture > {}",
+                                    shell_quote(relative_path.as_str())
+                                ),
+                                "Cwd": project,
+                            },
+                        },
+                        "stepIdx": 1,
+                    })
+                )
             }
         }
         .map_err(|error| format!("serialize {} PostToolUse input: {error}", self.surface))?;

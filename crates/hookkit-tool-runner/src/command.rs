@@ -55,7 +55,7 @@ pub(crate) fn render_command(
             CommandArgTemplate::WorkspaceFiles => {
                 args.extend(job.files.iter().map(|path| {
                     path.strip_prefix(&job.workspace_dir)
-                        .map(path_arg)
+                        .map(workspace_relative_arg)
                         .unwrap_or_else(|_| path_arg(path))
                 }));
             }
@@ -405,6 +405,17 @@ fn display_command(program: &str, args: &[String]) -> String {
         .chain(args.iter().cloned())
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// Renders a workspace-relative path so a file named like an option (for
+/// example `--plugin=x.js`) can never be parsed as one by the tool.
+fn workspace_relative_arg(relative: &Path) -> String {
+    let rendered = path_arg(relative);
+    if rendered.starts_with('-') {
+        format!(".{}{rendered}", std::path::MAIN_SEPARATOR)
+    } else {
+        rendered
+    }
 }
 
 #[cfg(test)]

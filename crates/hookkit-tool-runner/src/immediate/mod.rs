@@ -11,7 +11,7 @@ mod output;
 pub use output::{RunnerDomainOutcome, RunnerPostToolUseOutput};
 
 use crate::convert::{convert_tool_spec, resolve_run_order};
-use crate::errors::{error_summary, invalid_data};
+use crate::errors::error_summary;
 use crate::jobs::{ToolContext, build_jobs, invocation_jobs};
 use crate::matcher::FileMatcher;
 use crate::paths::{display_roots, normalize_path};
@@ -44,10 +44,65 @@ fn discover_modified_files(input: &PostToolUseInput, context: &RuntimeContext<'_
         .collect()
 }
 
+/// Directory from which configuration discovery starts, which also becomes
+/// the project root when no project configuration is found: the input's
+/// first workspace root.
+///
+/// A Codex tool event has none: since Codex 0.166.0 its `cwd` is the
+/// command's working directory, possibly a subdirectory or a scratch
+/// directory. It starts from the hook's own working directory, the step
+/// directory where Codex starts every tool hook and which tool events
+/// reported as `cwd` before 0.166.0, when that holds at least one modified
+/// file. Otherwise, and for an Antigravity conversation without a workspace,
+/// it starts from the deepest directory containing every modified file, so
+/// discovery still finds that project's configuration. (That fallback, as
+/// upstream, keeps every modified file in scope.)
+fn discovery_start(
+    environment: &PostToolUseCommandEnvironment,
+    ctx: &RuntimeContext<'_>,
+    modified: &[PathBuf],
+) -> PathBuf {
+    if let Some(root) = ctx.workspace_roots().first() {
+        return PathBuf::from(root.as_str());
+    }
+    let hook_directory = matches!(environment, PostToolUseCommandEnvironment::Codex(_))
+        .then(|| enclosing_hook_directory(modified))
+        .flatten();
+    hook_directory.unwrap_or_else(|| common_parent(modified))
+}
+
+/// The hook process's working directory, when it contains at least one of
+/// `paths`.
+fn enclosing_hook_directory(paths: &[PathBuf]) -> Option<PathBuf> {
+    let directory = normalize_path(&std::env::current_dir().ok()?);
+    paths
+        .iter()
+        .any(|path| path.starts_with(&directory))
+        .then_some(directory)
+}
+
+/// Deepest directory containing every path; `paths` is never empty.
+fn common_parent(paths: &[PathBuf]) -> PathBuf {
+    let mut common = paths
+        .first()
+        .and_then(|path| path.parent())
+        .map(Path::to_path_buf)
+        .unwrap_or_default();
+    for path in paths.iter().skip(1) {
+        while !path.starts_with(&common) {
+            match common.parent() {
+                Some(parent) => common = parent.to_path_buf(),
+                None => break,
+            }
+        }
+    }
+    common
+}
+
 /// Run an exact aligned input through the Pkl-driven runner.
 pub(crate) fn run_post_tool_input(
     post_tool: PostToolUseInput,
-    _environment: &PostToolUseCommandEnvironment,
+    environment: &PostToolUseCommandEnvironment,
     ctx: &RuntimeContext<'_>,
     config_path: Option<&Path>,
 ) -> hookkit_core::Result<PostToolUseOutput> {
@@ -71,11 +126,7 @@ pub(crate) fn run_post_tool_input(
         return clean();
     }
 
-    let cwd = ctx
-        .workspace_roots()
-        .first()
-        .map(|root| PathBuf::from(root.as_str()))
-        .ok_or_else(|| invalid_data("post-tool-use input has no workspace root".into()))?;
+    let cwd = discovery_start(environment, ctx, &candidates);
     // As at Stop, build outputs and other Git-ignored paths are never lint
     // candidates; a call that touched only those costs no Pkl evaluation.
     let ignored = vcs::git_ignored_paths(&normalize_path(&cwd), &candidates);

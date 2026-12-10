@@ -58,7 +58,7 @@ The crate started from HookKit's `deferred_quality` Copier template
 (`.copier-answers.yml` records the answers), but the CLI, dispatch, and
 runner adapters have since diverged deliberately; do not re-apply the
 template blindly. The remaining HookKit framework crates are pinned to commit
-`828d8d6feacf60015ae325d798b2bc3f32b2bf3b`; see
+`e807b4b9ed85f805ed44c9a9bc701393a5aa1204`; see
 [the migration guide](../../docs/migrating-from-agent-hook-kit.md).
 
 ## Validate

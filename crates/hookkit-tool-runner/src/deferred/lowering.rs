@@ -19,11 +19,15 @@ struct HarnessCapabilities {
 /// The exact native Stop audience capability matrix. An absent
 /// channel means that using a syntactically valid native field would not
 /// faithfully deliver that audience at this completion state.
+///
+/// Claude's Stop `hookSpecificOutput.additionalContext` continues the
+/// conversation through the same loop protection as `decision: "block"`, so
+/// it is not an allowed-completion agent channel.
 fn capabilities(harness: &HarnessId) -> Option<HarnessCapabilities> {
     match harness.as_str() {
         "claude-code" => Some(HarnessCapabilities {
             allowed_user: Some("systemMessage"),
-            allowed_agent: Some("hookSpecificOutput.additionalContext"),
+            allowed_agent: None,
             blocked_user: Some("systemMessage"),
             blocked_agent: Some("reason"),
             warning_fallback: None,
@@ -251,10 +255,7 @@ fn build_native_output(
                     agent.unwrap_or_else(|| DEFAULT_BLOCK_REASON.into()),
                 )
             } else {
-                match agent {
-                    Some(agent) => hookkit_claude::catalog::StopOutput::with_context(agent),
-                    None => hookkit_claude::catalog::StopOutput::no_op(),
-                }
+                hookkit_claude::catalog::StopOutput::no_op()
             };
             Ok(TurnCompletionOutput::Claude(match user {
                 Some(user) => native.with_system_message(user)?,
@@ -306,7 +307,7 @@ mod tests {
     fn capability_matrix_matches_exact_native_stop_surfaces() {
         let claude = capabilities(&HarnessId::CLAUDE_CODE).unwrap();
         assert!(claude.allowed_user.is_some());
-        assert!(claude.allowed_agent.is_some());
+        assert!(claude.allowed_agent.is_none());
         assert!(claude.blocked_user.is_some());
         assert!(claude.blocked_agent.is_some());
 

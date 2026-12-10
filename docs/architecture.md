@@ -197,7 +197,7 @@ capability matrix is:
 
 | Native event | Allowed user | Allowed agent | Blocked user | Blocked agent |
 | --- | --- | --- | --- | --- |
-| Claude Stop | `systemMessage` | `hookSpecificOutput.additionalContext` | `systemMessage` | `reason` |
+| Claude Stop | `systemMessage` | unavailable (`additionalContext` continues the turn) | `systemMessage` | `reason` |
 | Codex Stop | `systemMessage` | unavailable | `systemMessage` | `reason` |
 | Antigravity Stop | unavailable | unavailable | unavailable | `reason` |
 

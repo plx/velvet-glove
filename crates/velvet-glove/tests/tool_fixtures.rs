@@ -1717,6 +1717,11 @@ fn run_hook(
             String::from_utf8_lossy(&output.stderr)
         ));
     }
+    // Empty stdout is a native no-op: Codex emits nothing where Claude Code
+    // emits `{}`.
+    if stdout.trim().is_empty() {
+        return Ok(JsonValue::Object(serde_json::Map::new()));
+    }
     serde_json::from_str(&stdout)
         .map_err(|error| format!("{command_name} stdout is not JSON ({error}):\n{stdout}"))
 }

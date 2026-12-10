@@ -855,10 +855,7 @@ fn file_activity_agent_hook_records_all_supported_posttool_paths() {
             &[harness_arg.as_str(), "--state-dir", state_arg.as_str()],
         );
         assert!(output.status.success(), "{harness} tracker should succeed");
-        assert_eq!(
-            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap(),
-            serde_json::json!({})
-        );
+        assert_eq!(hook_json(&output.stdout), serde_json::json!({}));
 
         let identity = if harness == "antigravity" {
             hookkit_session_state::SessionIdentity::Conversation(session.into())
@@ -895,10 +892,7 @@ fn file_activity_agent_hook_records_all_supported_posttool_paths() {
         &["--harness=codex", "--state-dir", state_arg.as_str()],
     );
     assert!(compatibility.status.success());
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&compatibility.stdout).unwrap(),
-        serde_json::json!({})
-    );
+    assert_eq!(hook_json(&compatibility.stdout), serde_json::json!({}));
 }
 
 #[test]
@@ -946,10 +940,7 @@ fn file_activity_observer_persists_shared_writer_patch_shell_and_gap_analysis_qu
             "{id}: {}",
             String::from_utf8_lossy(&output.stderr)
         );
-        assert_eq!(
-            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap(),
-            serde_json::json!({})
-        );
+        assert_eq!(hook_json(&output.stdout), serde_json::json!({}));
         assert!(output.stderr.is_empty(), "{id} observer must remain quiet");
     }
 
@@ -1032,10 +1023,7 @@ fn bundled_start_observer_and_turn_runner_share_one_explicit_state_root() {
         &["--harness=codex", &format!("--state-dir={state_arg}")],
     );
     assert!(started.status.success());
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&started.stdout).unwrap(),
-        serde_json::json!({})
-    );
+    assert_eq!(hook_json(&started.stdout), serde_json::json!({}));
 
     let file = project.join("src/clean.py");
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -1046,10 +1034,7 @@ fn bundled_start_observer_and_turn_runner_share_one_explicit_state_root() {
         &["--harness=codex", &format!("--state-dir={state_arg}")],
     );
     assert!(observed.status.success());
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&observed.stdout).unwrap(),
-        serde_json::json!({})
-    );
+    assert_eq!(hook_json(&observed.stdout), serde_json::json!({}));
     assert_eq!(
         session_journal_len(&state_dir, "codex", "codex-ruff-test"),
         1
@@ -1061,7 +1046,7 @@ fn bundled_start_observer_and_turn_runner_share_one_explicit_state_root() {
         &["--harness=codex", &format!("--state-dir={state_arg}")],
     );
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(response, serde_json::json!({}), "clean runs are silent");
     assert_eq!(
         session_journal_len(&state_dir, "codex", "codex-ruff-test"),
@@ -1083,11 +1068,18 @@ fn turn_completion_no_pending_work_emits_each_exact_native_no_op() {
         let state_arg = state_dir.to_string_lossy().into_owned();
         let output = run_deferred_case(harness, &project, &state_arg);
         assert!(output.status.success(), "{harness}: {:?}", output.stderr);
-        let response: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        if harness == "antigravity" {
-            assert_eq!(response, serde_json::json!({"decision": "stop"}));
-        } else {
-            assert_eq!(response, serde_json::json!({}));
+        match harness {
+            "antigravity" => assert_eq!(
+                hook_json(&output.stdout),
+                serde_json::json!({"decision": "stop"})
+            ),
+            // Codex's native no-op is empty stdout; Claude Code's is `{}`.
+            "codex" => assert!(output.stdout.is_empty(), "{harness}: {:?}", output.stdout),
+            _ => assert_eq!(
+                String::from_utf8_lossy(&output.stdout).trim(),
+                "{}",
+                "{harness}: Claude Code's native no-op is exactly `{{}}`"
+            ),
         }
         assert!(files_named(&state_dir, "summary.json").is_empty());
     }
@@ -1126,7 +1118,7 @@ fn turn_completion_allowed_bucket_matrix_uses_native_audience_channels() {
                 "{harness}/{case}: {}",
                 String::from_utf8_lossy(&output.stderr)
             );
-            let response: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            let response: serde_json::Value = hook_json(&output.stdout);
             let notice = "velvet-glove auto-fixed src/dirty.py (Ruff); re-read before editing.";
             match (harness, expected_auto) {
                 ("antigravity", 0) => {
@@ -1189,7 +1181,7 @@ fn turn_completion_one_window_contains_clean_auto_fixed_and_manual_files() {
     let stopped = run_deferred_case("codex", &project, &state_arg);
 
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(response["decision"], "block");
     let user = response["systemMessage"].as_str().unwrap();
     assert!(!user.contains("clean.py"), "{user}");
@@ -1242,7 +1234,7 @@ fn turn_completion_blocked_manual_and_operational_matrix_is_native() {
                 "{harness}/{case}: {}",
                 String::from_utf8_lossy(&output.stderr)
             );
-            let response: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            let response: serde_json::Value = hook_json(&output.stdout);
             match harness {
                 "claude" | "codex" => assert_eq!(response["decision"], "block"),
                 "antigravity" => assert_eq!(response["decision"], "continue"),
@@ -1278,7 +1270,7 @@ fn turn_completion_operational_errors_notify_the_user_without_blocking() {
         );
         let output = run_deferred_case(harness, &project, &state_arg);
         assert!(output.status.success(), "{harness}");
-        let response: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let response: serde_json::Value = hook_json(&output.stdout);
         let user = response["systemMessage"].as_str().unwrap();
         assert!(
             user.starts_with(
@@ -1343,7 +1335,7 @@ run {{ "upcase" }}
     let output = run_deferred_case("claude", &project, &state_arg);
 
     assert!(output.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&output.stdout);
     assert!(response.get("decision").is_none(), "{response}");
     assert_eq!(
         response["systemMessage"],
@@ -1360,10 +1352,7 @@ run {{ "upcase" }}
 
     // Nothing is retained, so the next Stop is a silent no-op.
     let again = run_deferred_case("claude", &project, &state_arg);
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&again.stdout).unwrap(),
-        serde_json::json!({})
-    );
+    assert_eq!(hook_json(&again.stdout), serde_json::json!({}));
 }
 
 #[test]
@@ -1402,7 +1391,7 @@ fn turn_completion_lowering_policies_and_empty_agent_are_explicit() {
     add_deferred_reporting_config(&project, agent_auto_fix);
     let best_effort = run_deferred_case("codex", &project, &state_arg);
     assert!(best_effort.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&best_effort.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&best_effort.stdout);
     assert!(
         response["systemMessage"]
             .as_str()
@@ -1443,7 +1432,7 @@ fn turn_completion_lowering_policies_and_empty_agent_are_explicit() {
         "{}",
         String::from_utf8_lossy(&empty_agent.stderr)
     );
-    let response: serde_json::Value = serde_json::from_slice(&empty_agent.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&empty_agent.stdout);
     assert_eq!(response["decision"], "block");
     let reason = response["reason"].as_str().unwrap();
     assert!(
@@ -1487,7 +1476,7 @@ fn turn_completion_batch_autofixes_then_acknowledges_the_exact_snapshot() {
         &["--claude", "--state-dir", state_arg.as_str()],
     );
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     let notice = "velvet-glove auto-fixed src/dirty.py (Ruff); re-read before editing.";
     assert_eq!(
         response,
@@ -1517,10 +1506,7 @@ fn turn_completion_batch_autofixes_then_acknowledges_the_exact_snapshot() {
         &["--claude", "--state-dir", state_arg.as_str()],
     );
     assert!(second.status.success());
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&second.stdout).unwrap(),
-        serde_json::json!({})
-    );
+    assert_eq!(hook_json(&second.stdout), serde_json::json!({}));
     assert_eq!(
         files_named(&state_dir, "summary.json").len(),
         1,
@@ -1581,10 +1567,7 @@ fn turn_completion_handled_baseline_suppresses_unchanged_git_dirty_fallback() {
     let second = run_deferred_case("codex", &project, &state_arg);
 
     assert!(second.status.success());
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&second.stdout).unwrap(),
-        serde_json::json!({})
-    );
+    assert_eq!(hook_json(&second.stdout), serde_json::json!({}));
     assert_eq!(
         files_named(&state_dir, "summary.json").len(),
         1,
@@ -1617,7 +1600,7 @@ fn invalid_deferred_template_syntax_fails_before_any_remedy_runs() {
         &["--codex", "--state-dir", state_arg.as_str()],
     );
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert!(response.get("decision").is_none(), "{response}");
     let user = response["systemMessage"].as_str().unwrap();
     assert!(
@@ -1664,7 +1647,7 @@ fn broken_pkl_config_is_a_user_notice_without_blocking() {
     let stopped = run_deferred_case("claude", &project, &state_arg);
 
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     let user = response["systemMessage"].as_str().unwrap();
     assert!(
         user.starts_with("velvet-glove configuration failed to load; checks were skipped ("),
@@ -1706,7 +1689,7 @@ fn deferred_template_render_failure_is_a_durable_operational_error() {
         &["--codex", "--state-dir", state_arg.as_str()],
     );
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert!(response.get("decision").is_none(), "{response}");
     assert!(
         response["systemMessage"]
@@ -1828,7 +1811,7 @@ fn turn_completion_batch_retains_issues_and_points_at_detailed_logs() {
         &["--codex", "--state-dir", state_arg.as_str()],
     );
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(response["decision"], "block");
     assert!(
         response["systemMessage"]
@@ -1900,7 +1883,7 @@ fn turn_completion_batch_retains_issues_and_points_at_detailed_logs() {
         &["--codex", "--state-dir", state_arg.as_str()],
     );
     assert!(retried.status.success());
-    let retried_response: serde_json::Value = serde_json::from_slice(&retried.stdout).unwrap();
+    let retried_response: serde_json::Value = hook_json(&retried.stdout);
     assert_eq!(retried_response, serde_json::json!({}));
     let summaries = files_named(&state_dir, "summary.json");
     let retried_summary: serde_json::Value =
@@ -1940,7 +1923,7 @@ fn turn_completion_selectively_discharges_clean_and_retries_manual_files() {
         &["--codex", "--state-dir", state_arg.as_str()],
     );
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(response["decision"], "block");
 
     let state = hookkit_session_state::SessionState::open(
@@ -1988,7 +1971,7 @@ fn turn_completion_selectively_discharges_clean_and_retries_manual_files() {
         &["--codex", "--state-dir", state_arg.as_str()],
     );
     assert!(retried.status.success());
-    let retried_response: serde_json::Value = serde_json::from_slice(&retried.stdout).unwrap();
+    let retried_response: serde_json::Value = hook_json(&retried.stdout);
     assert_eq!(retried_response, serde_json::json!({}));
     assert_eq!(
         session_journal_len(&state_dir, "codex", "codex-ruff-test"),
@@ -2105,7 +2088,7 @@ fn turn_completion_operational_failure_retries_only_affected_files() {
         &["--codex", "--state-dir", state_arg.as_str()],
     );
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert!(response.get("decision").is_none(), "{response}");
     assert!(
         response["systemMessage"].as_str().unwrap().starts_with(
@@ -2210,7 +2193,7 @@ fn turn_completion_missing_tool_follows_missing_tool_policy() {
             continue;
         }
         assert!(stopped.status.success(), "{policy}");
-        let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+        let response: serde_json::Value = hook_json(&stopped.stdout);
         let user = response["systemMessage"].as_str().unwrap();
         assert!(
             user.contains("velvet-glove auto-fixed src/dirty.py (Ruff)"),
@@ -2253,7 +2236,7 @@ fn turn_completion_loop_guard_stops_reblocking_unchanged_issues() {
             &["--claude", "--state-dir", state_arg.as_str()],
         );
         assert!(output.status.success());
-        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+        hook_json(&output.stdout)
     };
 
     let first = stop(false);
@@ -2323,10 +2306,10 @@ fn turn_completion_loop_guard_presumes_continuation_without_a_native_flag() {
         &[("src/manual.py", "print(manual_issue)\n")],
     );
     let first = run_deferred_case("antigravity", &project, &state_arg);
-    let first: serde_json::Value = serde_json::from_slice(&first.stdout).unwrap();
+    let first: serde_json::Value = hook_json(&first.stdout);
     assert_eq!(first["decision"], "continue");
     let second = run_deferred_case("antigravity", &project, &state_arg);
-    let second: serde_json::Value = serde_json::from_slice(&second.stdout).unwrap();
+    let second: serde_json::Value = hook_json(&second.stdout);
     assert_eq!(
         second["decision"], "stop",
         "identical issues right after a block must not loop: {second}"
@@ -2334,7 +2317,7 @@ fn turn_completion_loop_guard_presumes_continuation_without_a_native_flag() {
     // The allowed Stop ended the agent's turn, so the next Stop starts a new
     // chain instead of being presumed a continuation forever.
     let later = run_deferred_case("antigravity", &project, &state_arg);
-    let later: serde_json::Value = serde_json::from_slice(&later.stdout).unwrap();
+    let later: serde_json::Value = hook_json(&later.stdout);
     assert_eq!(
         later["decision"], "continue",
         "a later turn must block again: {later}"
@@ -2361,7 +2344,7 @@ fn turn_completion_reruns_format_after_a_lint_fix_dirties_it() {
     let stopped = run_deferred_case("codex", &project, &state_arg);
 
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(
         response,
         serde_json::json!({
@@ -2397,7 +2380,7 @@ fn turn_completion_format_failure_does_not_hide_the_lint_diagnostic() {
     let stopped = run_deferred_case("codex", &project, &state_arg);
 
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(response["decision"], "block", "{response}");
     assert!(
         response["reason"].as_str().unwrap().contains("F821"),
@@ -2433,7 +2416,7 @@ fn turn_completion_syntax_error_is_a_manual_fix_not_a_tool_failure() {
     let stopped = run_deferred_case("codex", &project, &state_arg);
 
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(response["decision"], "block", "{response}");
     let reason = response["reason"].as_str().unwrap();
     assert!(
@@ -2560,7 +2543,7 @@ fn a_check_failure_at_a_candidate_location_is_manual_and_a_config_error_is_not()
     }
     let stopped = run_deferred_case("codex", &project, &state_arg);
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(response["decision"], "block", "{response}");
     assert!(
         response["reason"]
@@ -2612,7 +2595,7 @@ fn turn_completion_batch_blames_only_the_files_the_output_names() {
     let stopped = run_deferred_case("codex", &project, &state_arg);
 
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(response["decision"], "block");
     assert!(
         !response["reason"].as_str().unwrap().contains("first.py"),
@@ -2646,10 +2629,7 @@ fn turn_completion_skips_git_ignored_candidates() {
     let stopped = run_deferred_case("codex", &project, &state_arg);
 
     assert!(stopped.status.success());
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&stopped.stdout).unwrap(),
-        serde_json::json!({})
-    );
+    assert_eq!(hook_json(&stopped.stdout), serde_json::json!({}));
     let summary = only_summary(&state_dir);
     let candidates = summary["candidateFiles"].as_array().unwrap();
     assert_eq!(candidates.len(), 1);
@@ -2842,12 +2822,15 @@ fn turn_completion_records_uncovered_deleted_unresolved_and_truncated_activity()
                     .len(),
                 1
             ),
+            // HookKit resolves a missing directory scope as empty rather than
+            // retaining it: nothing exists to check, so it is neither a
+            // coverage gap nor retried.
             "unresolved" => {
-                assert!(summary["counts"]["coverageGaps"].as_u64().unwrap() >= 1);
+                assert_eq!(summary["counts"]["coverageGaps"], 0);
                 assert!(
                     summary["stateDisposition"]["retryTargets"]
                         .as_array()
-                        .is_some_and(|targets| !targets.is_empty())
+                        .is_some_and(Vec::is_empty)
                 );
             }
             "truncated" => {
@@ -2942,7 +2925,7 @@ fn turn_completion_applies_custom_group_bucket_and_master_templates() {
     let stopped = run_deferred_case("codex", &project, &state_arg);
 
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert_eq!(
         response["systemMessage"],
         "MASTER-U BUCKET-U src/custom.py Special Python"
@@ -2983,7 +2966,7 @@ fn turn_completion_keeps_large_diagnostics_in_artifacts_not_native_context() {
         stopped.stdout.len() < 16_384,
         "native output must stay concise"
     );
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     assert!(!response["systemMessage"].as_str().unwrap().contains("xxxx"));
     let reason = response["reason"].as_str().unwrap();
     assert!(reason.len() < 2_000, "agent excerpt is bounded: {reason}");
@@ -3108,10 +3091,7 @@ fn post_tool_use_antigravity_runs_tools_for_the_originating_call_scope() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert_eq!(
-        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap(),
-        serde_json::json!({})
-    );
+    assert_eq!(hook_json(&output.stdout), serde_json::json!({}));
     assert_eq!(
         std::fs::read_to_string(file).unwrap(),
         "print('formatted')\n"
@@ -3389,7 +3369,7 @@ fn eslint_runs_from_the_nearest_package_and_other_files_from_the_project_root() 
     }
     let stopped = run_deferred_case("codex", &project, &state_arg);
     assert!(stopped.status.success());
-    let response: serde_json::Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    let response: serde_json::Value = hook_json(&stopped.stdout);
     let reason = response["reason"].as_str().unwrap();
     assert!(
         reason.contains("frontend/src/app.js:1:1: error frontend-rule"),
@@ -4306,4 +4286,15 @@ fn post_tool_use_reports_a_bad_glob_as_a_configuration_notice() {
         std::fs::read_to_string(src.join("a.txt")).unwrap(),
         "original\n"
     );
+}
+
+/// Parses a hook's stdout as JSON. Empty stdout is a native no-op (Codex
+/// emits nothing where Claude Code emits `{}`), so it reads as `{}`; the
+/// exact per-harness no-op bytes are asserted in
+/// `turn_completion_no_pending_work_emits_each_exact_native_no_op`.
+fn hook_json(stdout: &[u8]) -> serde_json::Value {
+    if stdout.iter().all(u8::is_ascii_whitespace) {
+        return serde_json::json!({});
+    }
+    serde_json::from_slice(stdout).unwrap()
 }

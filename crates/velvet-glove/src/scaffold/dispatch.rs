@@ -4,9 +4,13 @@ use std::process::ExitCode;
 
 /// Execute one explicit hook or setup command.
 pub fn run(cli: Cli) -> ExitCode {
+    let hook = cli.command.is_hook();
     let cli = match cli.validate() {
         Ok(cli) => cli,
-        Err(error) => error.exit(),
+        Err(error) => {
+            let _ = error.print();
+            return ExitCode::from(super::cli::argument_error_status(&error, hook));
+        }
     };
     let state_dir = cli.state_dir.unwrap_or_else(runners::default_state_dir);
     let harness = cli.harness.map(|harness| harness.id());

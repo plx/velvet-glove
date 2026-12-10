@@ -34,10 +34,24 @@ pub struct Cli {
 impl Cli {
     /// Parse arguments and reject cross-field combinations Clap cannot express
     /// through derive attributes alone.
-    pub fn parse_validated() -> Self {
-        Self::parse()
-            .validate()
-            .unwrap_or_else(|error| error.exit())
+    ///
+    /// On failure this prints Clap's diagnostic, or the requested help or
+    /// version text, and returns the process status to exit with. See
+    /// [`argument_error_status`] for why usage errors never exit with 2.
+    pub fn parse_validated() -> Result<Self, std::process::ExitCode> {
+        let (result, hook) = match Self::try_parse() {
+            Ok(cli) => {
+                let hook = cli.command.is_hook();
+                (cli.validate(), hook)
+            }
+            Err(error) => (Err(error), !names_setup_command(std::env::args_os())),
+        };
+        result.map_err(|error| {
+            // Printing can only fail when the standard streams are gone,
+            // and the returned status still reports the outcome.
+            let _ = error.print();
+            std::process::ExitCode::from(argument_error_status(&error, hook))
+        })
     }
 
     /// Validate command/harness compatibility for programmatic callers.
@@ -175,4 +189,69 @@ pub struct CheckArgs {
     /// work tree's modified and untracked files under DIR.
     #[arg(value_name = "FILES")]
     pub files: Vec<PathBuf>,
+}
+
+/// Process status for a Clap parse or validation outcome.
+///
+/// Help and version requests succeed with 0. An argument error of a hook
+/// command, or of an invocation that names no known setup command, uses the
+/// non-blocking failure status 1 instead of Clap's default 2, because Claude
+/// Code and Codex treat exit status 2 from a hook as a blocking decision: a
+/// misregistered command would otherwise block tool calls or keep a session
+/// from stopping. Setup commands keep Clap's 2, which `check` documents as
+/// "could not run", distinct from 1 ("manual fixes remain").
+pub fn argument_error_status(error: &clap::Error, hook: bool) -> u8 {
+    match (error.use_stderr(), hook) {
+        (false, _) => 0,
+        (true, true) => 1,
+        (true, false) => 2,
+    }
+}
+
+/// Hook subcommand names; every other subcommand is a setup command.
+const HOOK_COMMANDS: [&str; 4] = [
+    "post-tool",
+    "post-tool-immediate",
+    "turn-completion",
+    "session-start-state",
+];
+
+/// Whether raw arguments name a setup (non-hook) subcommand, for an
+/// invocation Clap could not parse.
+fn names_setup_command(args: impl IntoIterator<Item = std::ffi::OsString>) -> bool {
+    use clap::CommandFactory as _;
+    let command = Cli::command();
+    args.into_iter().skip(1).any(|arg| {
+        arg.to_str().is_some_and(|arg| {
+            !HOOK_COMMANDS.contains(&arg) && command.find_subcommand(arg).is_some()
+        })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory as _;
+
+    #[test]
+    fn hook_command_names_match_is_hook() {
+        for subcommand in Cli::command().get_subcommands() {
+            let name = subcommand.get_name();
+            let hook = matches!(
+                Cli::try_parse_from(["velvet-glove", name]).map(|cli| cli.command.is_hook()),
+                Ok(true)
+            );
+            if hook {
+                assert!(HOOK_COMMANDS.contains(&name), "{name} is a hook command");
+            } else {
+                assert!(
+                    !HOOK_COMMANDS.contains(&name),
+                    "{name} is not a hook command"
+                );
+            }
+        }
+        for name in HOOK_COMMANDS {
+            assert!(Cli::command().find_subcommand(name).is_some(), "{name}");
+        }
+    }
 }

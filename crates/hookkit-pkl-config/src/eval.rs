@@ -133,10 +133,10 @@ impl Drop for StagedBuiltins {
 
 fn stage_builtins() -> Result<StagedBuiltins, PklConfigError> {
     let dir = unique_temp_dir("velvet-glove-pkl-stage");
-    std::fs::create_dir_all(&dir).map_err(|e| PklConfigError::TempIo {
-        path: dir.clone(),
-        error: e.to_string(),
-    })?;
+    // Exactly this directory, owner-only, and never one that already exists:
+    // a directory pre-created in a shared temp dir would otherwise have its
+    // contents evaluated as builtin tool specs.
+    create_private_dir(&dir)?;
     write_embedded_dir(&BUILTINS_DIR, &dir)?;
     overwrite_builtins_aggregator(&dir)?;
     Ok(StagedBuiltins { dir })
@@ -343,6 +343,21 @@ where
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     serde_json::from_str::<T>(&stdout).map_err(|e| PklConfigError::JsonDecode {
+        path: path.to_path_buf(),
+        error: e.to_string(),
+    })
+}
+
+/// Creates exactly `path` (not its parents), owner-only on Unix; fails if
+/// the path already exists.
+fn create_private_dir(path: &Path) -> Result<(), PklConfigError> {
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt as _;
+        builder.mode(0o700);
+    }
+    builder.create(path).map_err(|e| PklConfigError::TempIo {
         path: path.to_path_buf(),
         error: e.to_string(),
     })

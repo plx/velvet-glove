@@ -349,9 +349,8 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 [[package]]
 name = "hookkit-antigravity"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
- "camino",
  "hookkit-core",
  "serde",
  "serde_json",
@@ -360,7 +359,7 @@ dependencies = [
 [[package]]
 name = "hookkit-claude"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
  "camino",
  "hookkit-core",
@@ -371,9 +370,8 @@ dependencies = [
 [[package]]
 name = "hookkit-codex"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
- "camino",
  "hookkit-core",
  "serde",
  "serde_json",
@@ -382,7 +380,7 @@ dependencies = [
 [[package]]
 name = "hookkit-common"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
  "hookkit-antigravity",
  "hookkit-claude",
@@ -395,7 +393,7 @@ dependencies = [
 [[package]]
 name = "hookkit-core"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
  "camino",
  "serde",
@@ -406,9 +404,10 @@ dependencies = [
 [[package]]
 name = "hookkit-file-activity"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
  "globset",
+ "hookkit-claude",
  "hookkit-common",
  "hookkit-core",
  "hookkit-session-state",
@@ -437,7 +436,7 @@ dependencies = [
 [[package]]
 name = "hookkit-runtime"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
  "camino",
  "hookkit-antigravity",
@@ -445,6 +444,7 @@ dependencies = [
  "hookkit-codex",
  "hookkit-common",
  "hookkit-core",
+ "libc",
  "serde",
  "serde_json",
 ]
@@ -452,10 +452,11 @@ dependencies = [
 [[package]]
 name = "hookkit-session-state"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
  "fs2",
  "hookkit-core",
+ "libc",
  "serde",
  "serde_json",
  "sha2",
@@ -466,7 +467,7 @@ dependencies = [
 [[package]]
 name = "hookkit-shell"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
  "hookkit-antigravity",
  "hookkit-claude",
@@ -480,9 +481,12 @@ dependencies = [
 [[package]]
 name = "hookkit-tool-access"
 version = "0.1.0"
-source = "git+https://github.com/plx/agent-hook-kit?rev=828d8d6feacf60015ae325d798b2bc3f32b2bf3b#828d8d6feacf60015ae325d798b2bc3f32b2bf3b"
+source = "git+https://github.com/plx/agent-hook-kit?rev=e807b4b9ed85f805ed44c9a9bc701393a5aa1204#e807b4b9ed85f805ed44c9a9bc701393a5aa1204"
 dependencies = [
  "globset",
+ "hookkit-antigravity",
+ "hookkit-claude",
+ "hookkit-codex",
  "hookkit-common",
  "hookkit-core",
  "hookkit-shell",

@@ -108,6 +108,12 @@ pub(super) fn plan_deferred_state_disposition(
     for path in &resolution.not_applicable_files {
         handled_files.insert(utf8_activity_path(path)?);
     }
+    // Uncovered files are those no configured tool selects: there is nothing
+    // to retry, and without a handled baseline reconciliation would report
+    // the same unchanged files again at every Stop.
+    for path in &result.uncovered_files {
+        handled_files.insert(utf8_activity_path(path)?);
+    }
     handled_files.retain(|path| !retry_files.contains(path));
 
     let mut retry_targets = resolution.unresolved_targets.clone();

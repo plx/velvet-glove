@@ -1,2 +1,3 @@
-const re = /\a/;
-console.log(re);
+unused: {
+  console.log("dirty");
+}
