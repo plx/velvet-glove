@@ -4,7 +4,9 @@
 /// file that contains *both* line-ending styles; a file that is uniformly
 /// CRLF throughout is left alone (this is not a general dos2unix
 /// replacement). With no flag it checks without mutating and exits 1 when
-/// mixed endings are found; `--fix` normalizes to LF. A missing path exits 1
+/// mixed endings are found; `--fix` normalizes to the file's most frequent
+/// ending, LF on a tie (hk before 2.5 always wrote LF), so the fixtures use
+/// LF-majority inputs. A missing path exits 1
 /// too, the same code as a real issue, so an I/O error cannot be told apart
 /// from mixed endings; a malformed invocation (bad flag) exits 2.
 
