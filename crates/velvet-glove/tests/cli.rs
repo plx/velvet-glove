@@ -78,3 +78,25 @@ fn antigravity_cannot_select_exact_session_start_support() {
 
     assert!(cli.validate().is_err());
 }
+
+#[test]
+fn argument_errors_exit_non_blockingly() {
+    let binary = env!("CARGO_BIN_EXE_velvet-glove");
+    let invalid = std::process::Command::new(binary)
+        .arg("--not-a-velvet-glove-argument")
+        .output()
+        .expect("the velvet-glove binary should start");
+    // Claude Code and Codex read exit status 2 as a blocking decision.
+    assert_eq!(invalid.status.code(), Some(1));
+    assert!(
+        !invalid.stderr.is_empty(),
+        "the usage error must be reported"
+    );
+
+    let help = std::process::Command::new(binary)
+        .arg("--help")
+        .output()
+        .expect("the velvet-glove binary should start");
+    assert_eq!(help.status.code(), Some(0));
+    assert!(!help.stdout.is_empty(), "help must still be printed");
+}

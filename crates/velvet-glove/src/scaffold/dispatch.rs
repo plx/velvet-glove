@@ -6,7 +6,10 @@ use std::process::ExitCode;
 pub fn run(cli: Cli) -> ExitCode {
     let cli = match cli.validate() {
         Ok(cli) => cli,
-        Err(error) => error.exit(),
+        Err(error) => {
+            let _ = error.print();
+            return ExitCode::from(super::cli::argument_error_status(&error));
+        }
     };
     let state_dir = cli.state_dir.unwrap_or_else(runners::default_state_dir);
     let harness = cli.harness.map(|harness| harness.id());
