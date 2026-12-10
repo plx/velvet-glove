@@ -14,7 +14,7 @@ it finishes. An **immediate** mode runs the tools after every edit instead.
 
 HookKit is not yet published as a crate. All upstream HookKit dependencies are
 therefore pinned to Git commit
-`828d8d6feacf60015ae325d798b2bc3f32b2bf3b`.
+`e807b4b9ed85f805ed44c9a9bc701393a5aa1204`.
 
 ## Quickstart: use Velvet Glove in another project
 

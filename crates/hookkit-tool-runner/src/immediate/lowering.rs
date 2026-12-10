@@ -366,11 +366,30 @@ mod tests {
                 "{harness}"
             );
 
-            let (json, stderr) = emitted_json(
-                lower_report(&harness, RunnerPostToolUseOutput::default(), None).unwrap(),
+            // A clean report is a native no-op: Claude Code's is `{}`, and
+            // Codex's is empty stdout.
+            let emission =
+                match lower_report(&harness, RunnerPostToolUseOutput::default(), None).unwrap() {
+                    PostToolUseOutput::Claude(native) => {
+                        hookkit_claude::protocol::PostToolUse::emit(native).unwrap()
+                    }
+                    PostToolUseOutput::Codex(native) => {
+                        hookkit_codex::protocol::PostToolUse::emit(native).unwrap()
+                    }
+                    _ => panic!("expected Claude or Codex output"),
+                };
+            let expected_stdout: &[u8] = if harness == HarnessId::CODEX {
+                b""
+            } else {
+                b"{}"
+            };
+            assert_eq!(emission.exit_code(), 0, "{harness}");
+            assert_eq!(
+                String::from_utf8_lossy(emission.stdout()).trim_end(),
+                String::from_utf8_lossy(expected_stdout),
+                "{harness}: clean is silent"
             );
-            assert_eq!(json, serde_json::json!({}), "{harness}: clean is silent");
-            assert!(stderr.is_empty());
+            assert!(emission.stderr().is_empty(), "{harness}");
         }
     }
 

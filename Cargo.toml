@@ -33,11 +33,11 @@ hookkit-tool-runner = { version = "0.1.0", path = "crates/hookkit-tool-runner" }
 
 # HookKit is not published yet, so the remaining framework crates are pinned
 # to the exact public Git revision used to generate this project.
-hookkit-antigravity = { git = "https://github.com/plx/agent-hook-kit", rev = "828d8d6feacf60015ae325d798b2bc3f32b2bf3b" }
-hookkit-claude = { git = "https://github.com/plx/agent-hook-kit", rev = "828d8d6feacf60015ae325d798b2bc3f32b2bf3b" }
-hookkit-codex = { git = "https://github.com/plx/agent-hook-kit", rev = "828d8d6feacf60015ae325d798b2bc3f32b2bf3b" }
-hookkit-common = { git = "https://github.com/plx/agent-hook-kit", rev = "828d8d6feacf60015ae325d798b2bc3f32b2bf3b" }
-hookkit-core = { git = "https://github.com/plx/agent-hook-kit", rev = "828d8d6feacf60015ae325d798b2bc3f32b2bf3b" }
-hookkit-file-activity = { git = "https://github.com/plx/agent-hook-kit", rev = "828d8d6feacf60015ae325d798b2bc3f32b2bf3b" }
-hookkit-runtime = { git = "https://github.com/plx/agent-hook-kit", rev = "828d8d6feacf60015ae325d798b2bc3f32b2bf3b" }
-hookkit-session-state = { git = "https://github.com/plx/agent-hook-kit", rev = "828d8d6feacf60015ae325d798b2bc3f32b2bf3b" }
+hookkit-antigravity = { git = "https://github.com/plx/agent-hook-kit", rev = "e807b4b9ed85f805ed44c9a9bc701393a5aa1204" }
+hookkit-claude = { git = "https://github.com/plx/agent-hook-kit", rev = "e807b4b9ed85f805ed44c9a9bc701393a5aa1204" }
+hookkit-codex = { git = "https://github.com/plx/agent-hook-kit", rev = "e807b4b9ed85f805ed44c9a9bc701393a5aa1204" }
+hookkit-common = { git = "https://github.com/plx/agent-hook-kit", rev = "e807b4b9ed85f805ed44c9a9bc701393a5aa1204" }
+hookkit-core = { git = "https://github.com/plx/agent-hook-kit", rev = "e807b4b9ed85f805ed44c9a9bc701393a5aa1204" }
+hookkit-file-activity = { git = "https://github.com/plx/agent-hook-kit", rev = "e807b4b9ed85f805ed44c9a9bc701393a5aa1204" }
+hookkit-runtime = { git = "https://github.com/plx/agent-hook-kit", rev = "e807b4b9ed85f805ed44c9a9bc701393a5aa1204" }
+hookkit-session-state = { git = "https://github.com/plx/agent-hook-kit", rev = "e807b4b9ed85f805ed44c9a9bc701393a5aa1204" }

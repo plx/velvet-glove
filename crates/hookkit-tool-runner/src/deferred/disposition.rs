@@ -108,6 +108,12 @@ pub(super) fn plan_deferred_state_disposition(
     for path in &resolution.not_applicable_files {
         handled_files.insert(utf8_activity_path(path)?);
     }
+    // Uncovered files include the files of unavailable tools: the missing
+    // tool was reported, and rediscovering unchanged files would repeat the
+    // same notice at every Stop.
+    for path in &result.uncovered_files {
+        handled_files.insert(utf8_activity_path(path)?);
+    }
     handled_files.retain(|path| !retry_files.contains(path));
 
     let mut retry_targets = resolution.unresolved_targets.clone();
