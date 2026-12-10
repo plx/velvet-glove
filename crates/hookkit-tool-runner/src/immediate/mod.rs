@@ -55,7 +55,8 @@ fn discover_modified_files(input: &PostToolUseInput, context: &RuntimeContext<'_
 /// reported as `cwd` before 0.166.0, when that holds at least one modified
 /// file. Otherwise, and for an Antigravity conversation without a workspace,
 /// it starts from the deepest directory containing every modified file, so
-/// discovery still finds that project's configuration.
+/// discovery still finds that project's configuration. (That fallback, as
+/// upstream, keeps every modified file in scope.)
 fn discovery_start(
     environment: &PostToolUseCommandEnvironment,
     ctx: &RuntimeContext<'_>,

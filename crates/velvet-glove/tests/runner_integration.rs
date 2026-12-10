@@ -1075,7 +1075,11 @@ fn turn_completion_no_pending_work_emits_each_exact_native_no_op() {
             ),
             // Codex's native no-op is empty stdout; Claude Code's is `{}`.
             "codex" => assert!(output.stdout.is_empty(), "{harness}: {:?}", output.stdout),
-            _ => assert_eq!(hook_json(&output.stdout), serde_json::json!({})),
+            _ => assert_eq!(
+                String::from_utf8_lossy(&output.stdout).trim(),
+                "{}",
+                "{harness}: Claude Code's native no-op is exactly `{{}}`"
+            ),
         }
         assert!(files_named(&state_dir, "summary.json").is_empty());
     }
@@ -4285,7 +4289,9 @@ fn post_tool_use_reports_a_bad_glob_as_a_configuration_notice() {
 }
 
 /// Parses a hook's stdout as JSON. Empty stdout is a native no-op (Codex
-/// emits nothing where Claude Code emits `{}`), so it reads as `{}`.
+/// emits nothing where Claude Code emits `{}`), so it reads as `{}`; the
+/// exact per-harness no-op bytes are asserted in
+/// `turn_completion_no_pending_work_emits_each_exact_native_no_op`.
 fn hook_json(stdout: &[u8]) -> serde_json::Value {
     if stdout.iter().all(u8::is_ascii_whitespace) {
         return serde_json::json!({});

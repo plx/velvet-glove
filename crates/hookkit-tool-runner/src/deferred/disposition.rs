@@ -108,9 +108,9 @@ pub(super) fn plan_deferred_state_disposition(
     for path in &resolution.not_applicable_files {
         handled_files.insert(utf8_activity_path(path)?);
     }
-    // Uncovered files include the files of unavailable tools: the missing
-    // tool was reported, and rediscovering unchanged files would repeat the
-    // same notice at every Stop.
+    // Uncovered files are those no configured tool selects: there is nothing
+    // to retry, and without a handled baseline reconciliation would report
+    // the same unchanged files again at every Stop.
     for path in &result.uncovered_files {
         handled_files.insert(utf8_activity_path(path)?);
     }

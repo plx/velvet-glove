@@ -103,8 +103,8 @@ leaves them unchanged (or after three consecutive blocks), the user gets a
 note instead and the files stay queued for the next turn. An allowed Stop
 tells the agent nothing about auto-fixes: any context there costs a model
 turn spent acknowledging it, and Claude Code already tells the agent when a
-file it read changed on disk. (`deferredReporting.autoFixed.agent` restores
-the agent copy.)
+file it read changed on disk. No harness has an agent channel on an allowed
+Stop: Claude Code's Stop `additionalContext` continues the turn like a block.
 
 Claude Code shows a legitimate "Manual fixes needed" block as a
 `Stop hook error occurred · ctrl+o to see` toast. That is Claude Code's own

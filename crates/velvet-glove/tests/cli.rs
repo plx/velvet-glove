@@ -99,4 +99,19 @@ fn argument_errors_exit_non_blockingly() {
         .expect("the velvet-glove binary should start");
     assert_eq!(help.status.code(), Some(0));
     assert!(!help.stdout.is_empty(), "help must still be printed");
+
+    // A hook command's usage error is non-blocking too.
+    let hook = std::process::Command::new(binary)
+        .args(["post-tool", "--not-a-velvet-glove-argument"])
+        .output()
+        .expect("the velvet-glove binary should start");
+    assert_eq!(hook.status.code(), Some(1));
+
+    // Setup commands keep 2, which `check` documents as "could not run",
+    // distinct from 1 ("manual fixes remain").
+    let check = std::process::Command::new(binary)
+        .args(["check", "--not-a-velvet-glove-argument"])
+        .output()
+        .expect("the velvet-glove binary should start");
+    assert_eq!(check.status.code(), Some(2));
 }
