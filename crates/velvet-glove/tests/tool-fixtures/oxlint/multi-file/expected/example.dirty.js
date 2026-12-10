@@ -1,2 +1,3 @@
-const re = /a/;
-console.log(re);
+{
+  console.log("dirty");
+}
