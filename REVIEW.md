@@ -50,9 +50,9 @@ or policy schema behave wrongly for a user, or that break a rule in
   reason, the `Details: <log>` of a configuration or reporting failure that
   blocks under `blockOnOperationalErrors`, and the `log:` and `summary.json`
   references in the default operational and coverage block templates.
-  Report a new log or diagnostics path anywhere else. Also report any new agent-facing text
-  on an *allowed* Stop: it costs a model turn, and on Claude Code it
-  continues the turn.
+  Report a new log or diagnostics path anywhere else. Also report any new
+  agent-facing text on an *allowed* Stop: it costs a model turn, and on
+  Claude Code it continues the turn.
 - **Blocking loops.** Stop blocking again on unchanged issues within one
   stop-hook chain (Claude Code and Codex set `stop_hook_active`; on
   Antigravity, the Stop right after a block), more than
