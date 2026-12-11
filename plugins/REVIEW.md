@@ -29,12 +29,14 @@ do not need.
   bashisms such as `[[ ]]`, arrays, `$'…'`, and `==` inside `[ ]`.
 - A launcher behavior change updates the assertions in the
   `test-plugin-launcher` recipe in the root `justfile`.
-- The Stop timeout in `hooks/hooks.json` leaves room for the slowest tools
-  (each command may run for `settings.commandTimeoutSeconds`, 120 by
-  default). A shorter timeout lets the harness kill the hook mid-run.
+- The PostToolUse and Stop timeouts in `hooks/hooks.json` leave room for the
+  slowest tools: Stop runs them in deferred mode, PostToolUse in immediate
+  mode, and each command may run for `settings.commandTimeoutSeconds` (120
+  by default). A shorter timeout lets the harness kill the hook mid-run.
 - The two manifests (`.claude-plugin/plugin.json` and
-  `.codex-plugin/plugin.json`) agree on name, version, license, and
-  description.
+  `.codex-plugin/plugin.json`) agree on name, version, and license. Their
+  descriptions say the same thing except for the harness each names
+  ("before Claude Code stops" and "before Codex stops").
 - The skill's reference files
   (`skills/working-with-velvet-glove/reference/*.md`) agree with `README.md`
   and `docs/configuration.md`. `SKILL.md` stays an overview that routes to

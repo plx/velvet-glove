@@ -24,9 +24,13 @@ command, or version floor. Other prose findings are Nit at most.
   policy is Important.
 - Claims match the code they describe. Check settings and defaults against
   `crates/hookkit-pkl-config/src/builtins/Config.pkl` and
-  `crates/hookkit-pkl-config/src/schema.rs`, runner behavior against
-  `crates/hookkit-tool-runner/`, and CLI behavior against
-  `crates/velvet-glove/src/scaffold/cli.rs`, and cite the line.
+  `crates/hookkit-pkl-config/src/schema.rs` (including its `DEFAULT_*`
+  constants), runner behavior against `crates/hookkit-tool-runner/`, CLI
+  parsing and argument-error statuses against
+  `crates/velvet-glove/src/scaffold/`, what `init`, `doctor`, `tools`, and
+  `check` do (their exit codes and the Pkl version check) against
+  `crates/velvet-glove/src/commands/`, and plugin environment variables
+  against `plugins/velvet-glove/scripts/run-velvet-glove.sh`. Cite the line.
 - The module map and the Stop lowering capability matrix in
   `architecture.md` match the code.
 - In `tool-support.md`, the spec count in the introduction matches the files

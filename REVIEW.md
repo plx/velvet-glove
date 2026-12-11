@@ -28,7 +28,10 @@ or policy schema behave wrongly for a user, or that break a rule in
 - **Misclassification.** A file reported with the wrong outcome (`clean`,
   `auto-fixed`, `manual`, `operational`); an issue or tool failure that is
   dropped, deduplicated away, or sent to the wrong audience; or a change
-  reported as `auto-fixed` without a passing final check.
+  reported as `auto-fixed` that no final check confirmed. The one exception
+  is a user-defined tool whose phases only mutate: it has no check, so its
+  changes are reported `auto-fixed` with `unverified` set and never block.
+  Builtins may not take that shape.
 - **Protocol breakage on a hook path.** Writing to stdout or stderr outside
   the native output the harness defines for that event, changing an exit
   status, or letting a hook exit 2 (Claude Code and Codex read 2 as a
@@ -38,28 +41,46 @@ or policy schema behave wrongly for a user, or that break a rule in
   the project root), or blocking Stop on issues that exist only in
   untouched files.
 - **Agent-context bloat.** Full tool output, unbounded excerpts, ANSI
-  escapes, absolute paths, or diagnostics-file paths in agent-facing text.
-  Also any new agent-facing text on an *allowed* Stop: it costs a model
-  turn, and on Claude Code it continues the turn.
-- **Blocking loops.** Stop blocking twice on unchanged issues, or a block
-  with an empty `reason`.
+  escapes, or absolute paths inside excerpts in agent-facing text. The
+  designed log pointers are fine: the note `excerpt::with_log_note` adds to
+  a cut or empty excerpt (`…truncated; full log: <path>`), the run directory
+  in a fallback block reason, and the `log:` and `summary.json` references
+  in the default operational and coverage block templates. Report a new log
+  or diagnostics path anywhere else. Also report any new agent-facing text
+  on an *allowed* Stop: it costs a model turn, and on Claude Code it
+  continues the turn.
+- **Blocking loops.** Stop blocking again on unchanged issues within one
+  stop-hook chain (Claude Code and Codex set `stop_hook_active`; on
+  Antigravity, the Stop right after a block), more than
+  `maxConsecutiveBlocks` blocks in a row, or a block with an empty
+  `reason`. Blocking again on the same issues in a later user turn is
+  intended, because manual work stays pending.
 - **Product anti-goals.** Bundling, wrapping, version- or hash-pinning, or
   verifying the user's tool binaries; a new runtime dependency (an
   interpreter, a checksum chain, a forked tool); a program embedded in a
   spec.
 - **Guardrail changes or evasion.** See "Always check".
-- **Breaking user policies.** Renaming, removing, retyping, or changing the
-  default of anything a user's `.velvet-glove/post-tool-use.pkl` can
-  reference: `Config.pkl` classes and fields, and `Builtins.<name>` keys
-  (derived from `tools/<name>.pkl` file names). Changing discovery or merge
-  precedence also counts.
+- **Breaking user policies.** Renaming, removing, retyping, or tightening
+  anything a user's `.velvet-glove/post-tool-use.pkl` can reference:
+  `Config.pkl` classes and fields, `Builtins.<name>` keys (derived from
+  `tools/<name>.pkl` file names), and the variables that custom
+  `deferredReporting` and `messages` templates read (the context built in
+  `deferred/reporting.rs`, the serde field names of the file and report
+  models, and `MessageArgs` in `immediate/messages.rs`). Changing discovery
+  or merge precedence also counts. A changed default is a user-visible
+  behavior change that needs docs (see "Docs move with behavior"). It is
+  Important only when it makes existing policies behave wrongly, for
+  example by silently disabling a tool or widening its scope.
 - **Portability.** Code, scripts, or CI steps that break on macOS or Linux
   (both are supported and tested), or Rust that needs a newer toolchain
   than the workspace `rust-version` (1.85).
 - **Hardening regressions.** Shell interpolation of file paths, a file
   argument a tool could parse as an option, temp files or directories
-  created non-exclusively or readable by others, a subprocess without a
-  timeout, or a timeout that does not kill the whole process group.
+  created non-exclusively or readable by others, a tool command (run
+  through `command.rs`) that loses its wall-clock timeout, or a timeout that
+  does not kill the whole process group. The `pkl` and `git` helper calls
+  (`eval.rs`, `vcs.rs`, and the setup commands) run without timeouts today.
+  A new one is a Nit unless it can wait on input or the network.
 
 Naming, refactoring suggestions, comment wording, and alternative designs
 that would also work are Nit at most.
@@ -77,14 +98,17 @@ touches docs or fixtures.
 ## Do not report
 
 - Anything CI already enforces: `cargo fmt`, Clippy with `-D warnings`, the
-  Rust 1.85 `cargo check`, `cargo doc`, missing rustdoc in the two library
-  crates (`deny(missing_docs)`), plugin manifest validation
-  (`just validate-plugins`), the guardrail budget tests, and the freshness of
+  Rust 1.85 `cargo check`, `cargo doc` build failures (CI does not deny
+  rustdoc warnings, so a broken intra-doc link is still worth a Nit),
+  missing rustdoc in the two library crates (`deny(missing_docs)`), plugin
+  manifest validation (`just validate-plugins`), the guardrail budget
+  tests, and the freshness of
   `THIRD_PARTY_LICENSES.md` and `docs/builtin-deferred-workflow-audit.md`
   (both generated and diff-checked in CI).
 - The contents of generated or recorded files: `THIRD_PARTY_LICENSES.md`,
   `docs/builtin-deferred-workflow-audit.md`, `Cargo.lock`,
-  `.copier-answers.yml`, and `crates/velvet-glove/hookkit-template.manifest.yml`.
+  `.copier-answers.yml`, and
+  `crates/velvet-glove/hookkit-template.manifest.yml`.
 - Stale names, paths, or plans in `docs/history/`. It is an archive and keeps
   historical names on purpose.
 - `unwrap`, `expect`, or `panic!` in tests and test-support code.
@@ -141,7 +165,9 @@ touches docs or fixtures.
   listed above.
 - **Dependencies.** A new or bumped crate must build on Rust 1.85 (the
   `globset` pin in `Cargo.toml` is the precedent) and shows up in
-  `Cargo.lock` and `THIRD_PARTY_LICENSES.md`.
+  `Cargo.lock`. Only runtime dependencies of the shipped binary appear in
+  `THIRD_PARTY_LICENSES.md`: `about.toml` excludes dev- and
+  build-dependencies, and CI diff-checks the file.
 - **Shell portability.** Scripts, the `justfile`, the plugin launcher, and
   workflow `run:` steps run on macOS and Linux. Report GNU-only usage
   (`grep -P`, `sed -i` without a suffix argument, `date -d`, `stat -c`,
