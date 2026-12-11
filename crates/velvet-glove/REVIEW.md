@@ -22,17 +22,21 @@ Review skips `REVIEW.md` files inside directories named `tests` or
 - **Explicit invocation.** Hook commands require `--harness` and never guess
   the event or the harness from the input JSON. An option a command would
   ignore is rejected, not silently accepted.
-- **Setup commands resolve like the runner.** `init`, `doctor`, and `tools`
-  must resolve executables per derived workspace, from the directories of
-  the tool's own matching files, exactly as a hook would. Report a check that
-  finds a binary anywhere in the repository standing in for "found for every
-  job that will run".
+- **Setup commands share the runner's resolver.** `init`, `doctor`, and
+  `tools` search for project-local executables from the directories of the
+  tool's own matching files up to the project root, through the runner's
+  `local_program`, as `docs/configuration.md` describes. They give one answer
+  per tool by design, so a hit in one workspace does not prove every
+  workspace's jobs resolve; do not report that limitation unless a change
+  makes it worse. Report a change that searches only the project root, adds
+  a second resolver that can drift from the runner's, or resolves program
+  paths against the process's working directory.
 - **`init` is conservative.** It never overwrites a policy without
   `--force`, leaves `.local.pkl` files alone, and enables a builtin only when
   the project has matching files, its executable resolves, and either the
-  project's config points at it or it is its role's default. Opt-in tools
-  (see `crates/hookkit-pkl-config/REVIEW.md`) are never enabled
-  automatically.
+  project's config points at it or it is its role's default. Opt-in-only
+  tools are never enabled, and config-only tools only when their own
+  configuration is present (see `crates/hookkit-pkl-config/REVIEW.md`).
 - `unsafe_code` is forbidden in this crate.
 
 ## Do not report (CLI)
@@ -62,9 +66,11 @@ Important here:
   operationally (a SQL linter with no dialect configured, say) is
   mislabeled.
 - **Weakened expectations.** Changing a case's `outcome`, `files` map, or
-  `expected/` post-state to make it pass needs an explanation of the
-  upstream change and the tool version that showed it. If the case fails
-  because the spec is wrong, the spec is what should change.
+  `expected/` post-state to make a failing case pass, or so that it accepts
+  less, needs an explanation: the upstream change and the tool version that
+  showed it, the runner or spec fix in the same PR that the new expectation
+  reflects, or the mislabel being corrected. If the case fails because the
+  spec is wrong, the spec is what should change.
 - **A skipped lane without a reason.** `"immediate": false` or
   `"deferred": false` requires a `note` that explains the limitation.
 
@@ -76,8 +82,11 @@ Always check:
   input that old and new releases classify alike, such as an LF-majority
   input for `mixed-line-ending` or a lint rule that every supported release
   still autofixes, and say which versions were checked.
-- Cases run offline and deterministically. A case that needs the network or
-  depends on timing is a flake in the real-tool lane.
+- Cases run deterministically, and offline unless the tool inherently needs
+  the network (advisory-database scanners, `go mod tidy`). Such a tool stays
+  out of `VELVET_GLOVE_FIXTURE_REQUIRED_TOOLS`, as gomod-tidy does, and the
+  change says so. Otherwise prefer an offline input, as pinact's unpinnable
+  branch reference does. Report a case that depends on timing.
 - No real or real-looking secrets. Use generic sample keys, and avoid
   provider-prefixed tokens such as `ghp_` or `AKIA`.
 - `expected/` files captured with `VELVET_GLOVE_FIXTURE_CAPTURE_EXPECTED=1`
