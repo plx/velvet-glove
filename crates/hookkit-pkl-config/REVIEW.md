@@ -71,8 +71,10 @@ archetypes are the bar for every change here.
   this). Or a code the tool uses only for findings is classified `failure`.
   When the tool cannot separate them (cargo exits 101 for every error),
   mapping the shared code to `issues` is accepted, provided the header
-  documents the collision and the `operational-failure` fixture is skipped
-  with a note.
+  documents the collision. If some operational failure still exits with a
+  distinct code (rustup's exit 1 for cargo, a usage error exiting 2), the
+  `operational-failure` fixture exercises that code; skip it, with a note,
+  only when no operational failure can be told apart from a finding.
 - **Writes that go unreported.** A check (`check`, or a `verify` phase) that
   rewrites source or project files or leaves files beside them, or a remedy
   whose `writes` scope is narrower than what the tool actually writes. A
@@ -95,7 +97,10 @@ archetypes are the bar for every change here.
   configuration, as `knip.pkl`, `typos.pkl`, and `codespell.pkl` do). Either
   way, `note` gives the reason. Report a disruptive tool that sets
   `default = true`, or whose `indicators` or `contains` match projects that
-  never configured it. Hooks never read `detect`; only `init` does.
+  never configured it. The accepted exception is a role default whose safe
+  autofix only removes unused imports, as Ruff's does (F401): `README.md`
+  and `docs/configuration.md` give an `--ignore F401` recipe to opt out.
+  Hooks never read `detect`; only `init` does.
 - **Hidden syntax errors.** A flag that suppresses the located error the
   runner needs to classify a syntax error as a source issue (for example,
   `--quiet` on Ruff's format check before Ruff 0.16).

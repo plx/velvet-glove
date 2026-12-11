@@ -66,10 +66,11 @@ Important here:
   operationally (a SQL linter with no dialect configured, say) is
   mislabeled.
 - **Weakened expectations.** Changing a case's `outcome`, `files` map, or
-  `expected/` post-state needs an explanation: either the upstream change
-  and the tool version that showed it, or the runner change in the same PR
-  that the new expectation reflects. If the case fails because the spec is
-  wrong, the spec is what should change.
+  `expected/` post-state to make a failing case pass, or so that it accepts
+  less, needs an explanation: the upstream change and the tool version that
+  showed it, the runner or spec fix in the same PR that the new expectation
+  reflects, or the mislabel being corrected. If the case fails because the
+  spec is wrong, the spec is what should change.
 - **A skipped lane without a reason.** `"immediate": false` or
   `"deferred": false` requires a `note` that explains the limitation.
 

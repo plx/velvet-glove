@@ -12,12 +12,16 @@ Important.
 - A file is `auto-fixed` when a remedy changed its bytes and no final check
   still blames it. A check-less workflow (translated from a user tool whose
   phases only mutate) has no final check: its writes are reported
-  `auto-fixed` with `unverified` set, and it never blocks. A remedy or
-  immediate phase that wrote and then failed or timed out still reports
-  those writes, next to its operational problem, so the agent re-reads
-  them. Writes followed by a final check that failed operationally are not
-  auto-fixes. Report a change that drops writes silently, or that marks a
-  file auto-fixed while a final check still attributes issues to it.
+  `auto-fixed` with `unverified` set. In immediate mode, writes made before
+  a later phase failed or timed out are reported in the auto-fix line next
+  to the operational notice. At Stop, a remedy that wrote and then failed
+  has its writes judged when its final check completes (auto-fixed if that
+  check passes), next to the remedy's operational problem. Writes from a
+  failed check-less remedy, or followed by a final check that failed
+  operationally, currently reach only `summary.json`
+  (`reports[].changed_files`): a known gap, not a guarantee. Report a change
+  that drops writes even from the summary, or that marks a file auto-fixed
+  while a final check still attributes issues to it.
 - A failing check that names a candidate at a source location
   (`path:line[:column]`) found a source issue in exactly those candidates.
   The exception is narrow on purpose. Report widening it (matching any
@@ -57,8 +61,10 @@ Important.
 
 - There is no shell: argv tokens expand into an argv vector. Report any new
   `sh -c` or string-joined command line in the runner.
-- Every tool command (run through `command.rs`) has a wall-clock timeout. On
-  expiry the whole process group is killed, and output collection stops at
+- Every tool command (run through `command.rs`) has a wall-clock timeout,
+  unless the policy sets `commandTimeoutSeconds` or a tool's
+  `timeoutSeconds` to 0, which disables it. On expiry the whole process
+  group is killed, and output collection stops at
   the deadline or a short grace period, so a lingering descendant cannot
   hold the hook. The `git` calls in `vcs.rs` run without a timeout today; a
   new helper call like them is a Nit unless it can wait on input or the
@@ -98,19 +104,26 @@ Important.
 - Agent text stays terse: the auto-fix line, file names, and a bounded,
   ANSI-free, project-relative excerpt. It never inlines full tool output.
   The only paths it may carry are the note `excerpt::with_log_note` adds to
-  a cut or empty excerpt (`…truncated; full log: <path>`,
-  `(no diagnostic output; full log: <path>)`), the run directory in the
-  fallback block reason (`turn_completion.rs`), and the `log:` and
-  `run.summary_path` references in the default operational and coverage
-  templates. Report any other new log or diagnostics path in agent text.
+  a cut, empty, or omitted excerpt (`…truncated; full log: <path>`,
+  `(no diagnostic output; full log: <path>)`,
+  `(output omitted; full log: <path>)`), the run directory in the fallback
+  block reason (`turn_completion.rs`), the `Details: <log>` that
+  `failure_messages` in `turn_completion.rs` adds to a configuration or
+  reporting failure that blocks under `blockOnOperationalErrors`, and the
+  `log:` and `run.summary_path` references in the default operational and
+  coverage templates. Report any other new log or diagnostics path in agent
+  text.
 - Operational diagnostics never reach protocol stdout. Policy load errors,
   template render failures, and unwritable diagnostics directories become
   user notices, not hook failures.
-- Remaining issues never block in immediate mode; they reach the agent as
-  context. Only a missing executable under
-  `missingToolPolicy = "harness-block"` (a blocking PostToolUse result) or
-  `"hard-failure"` (a hook failure) changes that. Report any other path that
-  blocks or fails the hook.
+- Remaining issues never block in immediate mode. They reach the agent as
+  context on Claude Code and Codex; Antigravity's PostToolUse has no agent
+  channel. Only these block or fail the hook: a missing executable under
+  `missingToolPolicy = "harness-block"` (a blocking result) or
+  `"hard-failure"` (a hook failure), and, on Antigravity, any agent message
+  under `loweringPolicy = "strict"` or a loss record that cannot be written
+  under `"best-effort-with-warnings"` (both hook failures). Report any other
+  path that blocks or fails the hook.
 
 ## Tests
 

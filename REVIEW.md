@@ -28,10 +28,12 @@ or policy schema behave wrongly for a user, or that break a rule in
 - **Misclassification.** A file reported with the wrong outcome (`clean`,
   `auto-fixed`, `manual`, `operational`); an issue or tool failure that is
   dropped, deduplicated away, or sent to the wrong audience; or a change
-  reported as `auto-fixed` that no final check confirmed. The one exception
-  is a user-defined tool whose phases only mutate: it has no check, so its
-  changes are reported `auto-fixed` with `unverified` set and never block.
-  Builtins may not take that shape.
+  reported as `auto-fixed` that no final check confirmed. Two exceptions are
+  designed: a user-defined tool whose phases only mutate has no check, so
+  its changes are reported `auto-fixed` with `unverified` set; and in
+  immediate mode, writes made before a later phase failed or timed out are
+  reported in the auto-fix line next to the operational problem, so the
+  agent re-reads them.
 - **Protocol breakage on a hook path.** Writing to stdout or stderr outside
   the native output the harness defines for that event, changing an exit
   status, or letting a hook exit 2 (Claude Code and Codex read 2 as a
@@ -41,12 +43,14 @@ or policy schema behave wrongly for a user, or that break a rule in
   the project root), or blocking Stop on issues that exist only in
   untouched files.
 - **Agent-context bloat.** Full tool output, unbounded excerpts, ANSI
-  escapes, or absolute paths inside excerpts in agent-facing text. The
-  designed log pointers are fine: the note `excerpt::with_log_note` adds to
-  a cut or empty excerpt (`…truncated; full log: <path>`), the run directory
-  in a fallback block reason, and the `log:` and `summary.json` references
-  in the default operational and coverage block templates. Report a new log
-  or diagnostics path anywhere else. Also report any new agent-facing text
+  escapes, or absolute paths in agent-facing text (file lists and excerpts
+  are project-relative). The designed log pointers are the exception: the
+  note `excerpt::with_log_note` adds to a cut or empty excerpt
+  (`…truncated; full log: <path>`), the run directory in a fallback block
+  reason, the `Details: <log>` of a configuration or reporting failure that
+  blocks under `blockOnOperationalErrors`, and the `log:` and `summary.json`
+  references in the default operational and coverage block templates.
+  Report a new log or diagnostics path anywhere else. Also report any new agent-facing text
   on an *allowed* Stop: it costs a model turn, and on Claude Code it
   continues the turn.
 - **Blocking loops.** Stop blocking again on unchanged issues within one
@@ -66,9 +70,10 @@ or policy schema behave wrongly for a user, or that break a rule in
   `tools/<name>.pkl` file names), and the variables that custom
   `deferredReporting` and `messages` templates read (the context built in
   `deferred/reporting.rs`, the serde field names of the file and report
-  models, and `MessageArgs` in `immediate/messages.rs`). Changing discovery
-  or merge precedence also counts. A changed default is a user-visible
-  behavior change that needs docs (see "Docs move with behavior"). It is
+  models, and the keys `render_template` builds in `immediate/messages.rs`).
+  Changing discovery or merge precedence also counts. A changed default is a
+  user-visible behavior change that needs docs (see "Docs move with
+  behavior"). It is
   Important only when it makes existing policies behave wrongly, for
   example by silently disabling a tool or widening its scope.
 - **Portability.** Code, scripts, or CI steps that break on macOS or Linux
